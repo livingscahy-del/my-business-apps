@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>RONO FINANCIAL — Enterprise ERP 2026</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.0/lucide.min.js"></script>
+<style>
+:root{ --p:#0f5c47; --p2:#1d9e75; --p3:#085041; --g1:#f8f7f4; --g2:#f1efe8; --g6:#1a1a18; }
+body{ background:var(--g1); font-family:system-ui,-apple-system,sans-serif; color:var(--g6); height:100vh; overflow:hidden; }
+.shell{ display:flex; height:100vh; }
+.sidebar{ width:240px; background:var(--p3); color:white; display:flex; flex-direction:column; flex-shrink:0; border-right:4px solid var(--p2); }
+.snav-btn{ width:100%; padding:14px 1rem; text-align:left; background:none; border:none; color:rgba(255,255,255,0.7); cursor:pointer; font-size:13px; font-weight:600; transition:0.2s; }
+.snav-btn:hover{ background:rgba(255,255,255,0.1); color:white; }
+.snav-btn.active{ background:var(--p); color:white; border-left:5px solid var(--p2); }
+.main{ flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.topbar{ background:white; padding:1rem; border-bottom:1px solid #ddd; display:flex; justify-content:space-between; align-items:center; }
+.content{ flex:1; overflow-y:auto; padding:1.5rem; padding-bottom:100px; }
+.card{ background:white; padding:1.5rem; border-radius:12px; box-shadow:0 2px 4px rgba(0,0,0,0.05); margin-bottom:1rem; border:1px solid #eee; }
+.tbl{ width:100%; border-collapse:collapse; font-size:13px; }
+.tbl th{ text-align:left; padding:10px; background:#f9fafb; color:#666; border-bottom:2px solid #eee; text-transform:uppercase; font-size:10px; }
+.tbl td{ padding:10px; border-bottom:1px solid #f3f4f6; vertical-align: top; }
+input, select, textarea{ width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; margin-top:5px; font-size:14px; background:#fff; }
+@media(max-width:640px){ .sidebar{display:none;} .mob-nav{display:flex; position:fixed; bottom:0; width:100%; background:var(--p3); justify-content:space-around; padding:10px; z-index:100;} }
+.mob-nav{ display:none; }
+.mnav-btn{ color:white; font-size:10px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="sidebar">
+    <div class="p-6 border-b border-white/10 text-center">
+      <h1 class="font-black text-sm tracking-widest text-white">RONO FINANCIAL</h1>
+      <p class="text-[9px] opacity-50 uppercase tracking-widest">Enterprise Ledger 2026</p>
+    </div>
+    <nav class="flex-1 py-4">
+      <button class="snav-btn active" onclick="go('dash',this)">🏠 Dashboard Summary</button>
+      <button class="snav-btn" onclick="go('cash',this)">💰 Cashflow Ledger</button>
+      <button class="snav-btn" onclick="go('inv',this)">📦 Inventory & Stock</button>
+      <button class="snav-btn" onclick="go('pay',this)">👥 Payroll (Statutory)</button>
+    </nav>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h2 id="tab-title" class="font-bold text-slate-700 uppercase text-xs tracking-wider">Dashboard</h2>
+      <div class="flex gap-2">
+         <span class="text-[10px] font-bold px-2 py-1 bg-emerald-100 text-emerald-800 rounded">2026 AUDIT MODE</span>
+      </div>
+    </div>
+    
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<nav class="mob-nav">
+  <button class="mnav-btn" onclick="go('dash',this)">🏠<span>Home</span></button>
+  <button class="mnav-btn" onclick="go('cash',this)">💰<span>Cash</span></button>
+  <button class="mnav-btn" onclick="go('inv',this)">📦<span>Stock</span></button>
+  <button class="mnav-btn" onclick="go('pay',this)">👥<span>Pay</span></button>
+</nav>
+
+<script>
+// --- DATA PERSISTENCE ---
+let S = JSON.parse(localStorage.getItem('rono_erp_final')) || { txs: [], inv: [] };
+function save() { localStorage.setItem('rono_erp_final', JSON.stringify(S)); }
+
+function go(tab, btn) {
+  document.querySelectorAll('.snav-btn, .mnav-btn').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  document.getElementById('tab-title').innerText = tab.toUpperCase();
+  render(tab);
+}
+
+function render(tab) {
+  const c = document.getElementById('content');
+  
+  if(tab === 'dash') {
+    const rev = S.txs.filter(t=>t.type==='inc').reduce((a,b)=>a+b.amt,0);
+    const exp = S.txs.filter(t=>t.type==='exp').reduce((a,b)=>a+b.amt,0);
+    c.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="card border-l-4 border-emerald-600">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Net Position</p>
+          <p class="text-2xl font-black text-emerald-800">KES ${(rev-exp).toLocaleString()}</p>
+        </div>
+        <div class="card border-l-4 border-blue-600">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Stock Valuation</p>
+          <p class="text-2xl font-black text-blue-800">KES ${S.inv.reduce((a,b)=>a+(b.cost*b.qty),0).toLocaleString()}</p>
+        </div>
+        <div class="card border-l-4 border-red-600">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Monthly Expenses</p>
+          <p class="text-2xl font-black text-red-600">KES ${exp.toLocaleString()}</p>
+        </div>
+      </div>
+      <div class="card bg-emerald-50 border-emerald-100"><p class="text-xs font-bold text-emerald-800 flex items-center gap-2"><i data-lucide="database" class="w-4 h-4"></i> AUTO-SAVE ACTIVE: Data stored locally on this device.</p></div>
+    `;
+  }
+  
+  if(tab === 'cash') {
+    c.innerHTML = `
+      <div class="card">
+        <h3 class="text-[10px] font-black uppercase text-emerald-800 mb-4">Post Transaction</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div><label class="text-[10px] font-bold uppercase">Account Name</label><input type="text" id="t-name" placeholder="e.g. Sales, Rent"></div>
+          <div><label class="text-[10px] font-bold uppercase">Type</label><select id="t-type"><option value="inc">Income</option><option value="exp">Expense</option></select></div>
+          <div class="md:col-span-2"><label class="text-[10px] font-bold uppercase">Detailed Description</label><textarea id="t-desc" placeholder="Audit notes..."></textarea></div>
+          <div><label class="text-[10px] font-bold uppercase">Amount (KES)</label><input type="number" id="t-amt" placeholder="0.00"></div>
+          <div class="flex items-end"><button onclick="addTx()" class="w-full bg-emerald-800 text-white py-2.5 rounded-lg font-bold text-xs uppercase">Post Entry</button></div>
+        </div>
+      </div>
+      <div class="card p-0 overflow-hidden"><table class="tbl"><thead><tr><th>Date</th><th>Account</th><th>Description</th><th>Amount</th></tr></thead><tbody>${S.txs.map(t=>`<tr><td>${t.date}</td><td class="font-bold">${t.name}</td><td class="italic text-gray-500">${t.desc}</td><td class="${t.type==='inc'?'text-emerald-700 font-bold':'text-red-600 font-bold'}">${t.amt.toLocaleString()}</td></tr>`).reverse().join('')}</tbody></table></div>
+    `;
+  }
+
+  if(tab === 'inv') {
+    c.innerHTML = `
+      <div class="card">
+        <h3 class="text-[10px] font-black uppercase text-emerald-800 mb-4">Stock Intake</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div><label class="text-[10px] font-bold">Item Name</label><input type="text" id="i-name" placeholder="Cement"></div>
+          <div><label class="text-[10px] font-bold">Category</label><input type="text" id="i-cat" placeholder="Materials"></div>
+          <div class="md:col-span-2"><label class="text-[10px] font-bold">Full Specification / Description</label><textarea id="i-desc" placeholder="Brand, grade, etc."></textarea></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-[10px] font-bold">Unit Cost</label><input type="number" id="i-cost"></div>
+            <div><label class="text-[10px] font-bold">Quantity</label><input type="number" id="i-qty"></div>
+          </div>
+          <div class="flex items-end"><button onclick="addInv()" class="w-full bg-slate-800 text-white py-2.5 rounded-lg font-bold text-xs uppercase">Add to Stock</button></div>
+        </div>
+      </div>
+      <div class="card p-0 overflow-hidden"><table class="tbl"><thead><tr><th>Item</th><th>Description</th><th>Qty</th><th>Value</th></tr></thead><tbody>${S.inv.map(i=>`<tr><td class="font-bold">${i.name}</td><td class="text-xs text-gray-500">${i.desc}</td><td>${i.qty}</td><td class="font-bold">${(i.cost*i.qty).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+    `;
+  }
+
+  if(tab === 'pay') {
+    c.innerHTML = `
+      <div class="card">
+        <h3 class="text-[10px] font-black uppercase mb-4">Kenya Statutory Payroll 2026</h3>
+        <label class="text-[10px] font-bold">Gross Monthly Pay (KES)</label>
+        <input type="number" id="p-gross" value="50000" oninput="calcPay()">
+        <div class="mt-4 p-4 bg-slate-50 rounded font-mono text-xs space-y-2">
+          <div class="flex justify-between"><span>NSSF (Phase 4):</span> <span id="p-nssf">0</span></div>
+          <div class="flex justify-between"><span>SHIF (2.75%):</span> <span id="p-shif">0</span></div>
+          <div class="flex justify-between"><span>Housing Levy:</span> <span id="p-house">0</span></div>
+          <div class="flex justify-between text-red-600"><span>PAYE:</span> <span id="p-paye">0</span></div>
+          <hr><div class="flex justify-between font-black text-sm text-emerald-800"><span>NET PAY:</span> <span id="p-net">0</span></div>
+        </div>
+      </div>
+    `;
+    calcPay();
+  }
+  lucide.createIcons();
+}
+
+function addTx() {
+  const amt = parseFloat(document.getElementById('t-amt').value);
+  const name = document.getElementById('t-name').value;
+  const desc = document.getElementById('t-desc').value;
+  const type = document.getElementById('t-type').value;
+  if(amt && name) { S.txs.push({ date: new Date().toLocaleDateString(), name, desc, amt, type }); save(); render('cash'); }
+}
+
+function addInv() {
+  const name = document.getElementById('i-name').value;
+  const desc = document.getElementById('i-desc').value;
+  const cost = parseFloat(document.getElementById('i-cost').value);
+  const qty = parseInt(document.getElementById('i-qty').value);
+  const cat = document.getElementById('i-cat').value;
+  if(name && cost) { S.inv.push({ name, desc, cost, qty, cat }); save(); render('inv'); }
+}
+
+function calcPay() {
+  const g = parseFloat(document.getElementById('p-gross').value) || 0;
+  const nssf = g > 0 ? Math.min(6480, (Math.min(g, 9000)*0.06) + (Math.max(0, Math.min(g, 108000)-9000)*0.06)) : 0;
+  const shif = g * 0.0275;
+  const house = g * 0.015;
+  const taxable = g - nssf;
+  let paye = 0;
+  if(taxable > 24000){
+    let r = taxable; paye += 24000 * 0.1; r -= 24000;
+    if(r > 0){ let c = Math.min(r, 8333); paye += c * 0.25; r -= c; }
+    if(r > 0){ let c = Math.min(r, 467667); paye += c * 0.30; r -= c; }
+    if(r > 0){ let c = Math.min(r, 300000); paye += c * 0.325; r -= c; }
+    if(r > 0){ paye += r * 0.35; }
+  }
+  const netPaye = Math.max(0, paye - 2400);
+  document.getElementById('p-nssf').innerText = nssf.toLocaleString();
+  document.getElementById('p-shif').innerText = shif.toLocaleString();
+  document.getElementById('p-house').innerText = house.toLocaleString();
+  document.getElementById('p-paye').innerText = netPaye.toLocaleString();
+  document.getElementById('p-net').innerText = (g - nssf - shif - house - netPaye).toLocaleString();
+}
+
+render('dash');
+</script>
+</body>
+</html>
